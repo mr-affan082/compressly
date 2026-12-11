@@ -1,0 +1,821 @@
+<title>Compressly</title>
+<meta name="claude:search" content="A file compression web app with three tools: a video compressor, an image compressor and a PDF compressor. Drop in a file, pick resolution, quality or compression level, and download the smaller file. Clean white SaaS interface with indigo buttons and lavender upload areas. Everything is processed in the browser.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sticky top nav, centered 1080px column; tool pages are a two-column workbench (settings left, result right) that stacks on narrow screens. Palette: Tech & SaaS 60/25/10/5. */
+:root{
+  --bg:#FFFFFF;          /* 60% primary background */
+  --ink:#0F172A;         /* 25% text & headings (Slate Ink) */
+  --indigo:#4F46E5;      /* 10% buttons & active elements */
+  --mist:#EEF2FF;        /* 5% soft sections, upload areas */
+  --indigo-hover:#4338CA;
+  --muted:#475569;
+  --faint:#64748B;
+  --line:#E2E8F0;
+  --line-strong:#CBD5E1;
+  --error:#B91C1C;
+  --error-bg:#FEF2F2;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 2px 8px rgba(15,23,42,.04);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.015em;color:var(--ink)}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* Nav */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;text-decoration:none;color:var(--ink)}
+.brand-mark{width:28px;height:28px;border-radius:7px;background:var(--indigo);display:grid;place-items:center}
+nav.links{display:flex;gap:4px;flex-wrap:wrap}
+nav.links a{padding:7px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:500;font-size:14px}
+nav.links a:hover{color:var(--ink);background:var(--mist)}
+nav.links a.active{color:var(--indigo);background:var(--mist)}
+
+main{padding-block:40px 64px}
+
+/* Home */
+.hero{padding-block:24px 40px;max-width:720px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--indigo);margin-bottom:12px}
+.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.1;font-weight:700}
+.hero p{margin-top:16px;color:var(--muted);font-size:17px;max-width:62ch}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.tool-card{border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px;background:var(--bg);box-shadow:var(--shadow)}
+.icon-box{width:44px;height:44px;border-radius:10px;background:var(--mist);display:grid;place-items:center;color:var(--indigo)}
+.tool-card h2{font-size:18px}
+.tool-card p{color:var(--muted);font-size:14px}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;padding-top:12px;border-top:1px solid var(--line);margin-top:auto}
+.spec dt{color:var(--faint)}
+.spec dd{margin:0;color:var(--ink);font-weight:500}
+.note-band{margin-top:32px;background:var(--mist);border-radius:12px;padding:18px 22px;display:flex;gap:12px;align-items:flex-start;color:var(--ink);font-size:14px}
+.note-band svg{flex:none;color:var(--indigo);margin-top:2px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:8px;padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;transition:background .15s}
+.btn-primary{background:var(--indigo);color:#fff}
+.btn-primary:hover{background:var(--indigo-hover)}
+.btn-secondary{background:var(--bg);color:var(--ink);border-color:var(--line-strong)}
+.btn-secondary:hover{background:var(--mist)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-block{width:100%}
+
+/* Tool pages */
+.page-head{margin-bottom:28px}
+.page-head h1{font-size:clamp(24px,3.5vw,32px)}
+.page-head p{color:var(--muted);margin-top:8px;max-width:64ch}
+.bench{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:22px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.panel h3{font-size:14px;font-weight:600}
+
+.drop{border:1.5px dashed var(--line-strong);border-radius:var(--radius);background:var(--mist);padding:28px 18px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;transition:border-color .15s}
+.drop:hover,.drop.over{border-color:var(--indigo)}
+.drop .d-title{font-weight:600}
+.drop .d-sub{font-size:13px;color:var(--muted)}
+.drop svg{color:var(--indigo)}
+.file-chip{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;min-width:0}
+.file-chip .fc-name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-chip .fc-meta{font-size:12.5px;color:var(--faint)}
+.file-chip .fc-body{min-width:0;flex:1}
+.link-btn{background:none;border:0;color:var(--indigo);font-weight:600;font-size:13px;cursor:pointer;padding:4px}
+
+.field{display:flex;flex-direction:column;gap:8px}
+.field label,.field .lbl{font-size:13px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between}
+.field .lbl output{color:var(--indigo);font-variant-numeric:tabular-nums}
+.field .hint{font-size:12.5px;color:var(--faint)}
+select{border:1px solid var(--line-strong);border-radius:8px;padding:9px 12px;background:var(--bg);width:100%}
+input[type=range]{width:100%;accent-color:var(--indigo)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line-strong);border-radius:8px;padding:3px;gap:3px}
+.seg button{border:0;background:none;padding:8px 6px;border-radius:6px;font-size:13.5px;font-weight:500;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--indigo);color:#fff}
+.seg-desc{font-size:12.5px;color:var(--faint)}
+
+.alert{border-radius:8px;padding:11px 14px;font-size:13.5px;border:1px solid}
+.alert-error{background:var(--error-bg);border-color:#FECACA;color:var(--error)}
+.alert-info{background:var(--mist);border-color:#E0E7FF;color:var(--ink)}
+
+.progress{display:flex;flex-direction:column;gap:8px}
+.progress-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.progress-top b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.bar{height:8px;border-radius:99px;background:var(--mist);overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--indigo);border-radius:inherit;transition:width .2s}
+
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.stat{padding:14px 16px;min-width:0}
+.stat+.stat{border-left:1px solid var(--line)}
+.stat .s-l{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.stat .s-v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.stat.hl{background:var(--mist)}
+.stat.hl .s-v{color:var(--indigo)}
+
+.empty{border:1px solid var(--line);border-radius:12px;padding:40px 24px;text-align:center;color:var(--faint);display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--bg)}
+.empty svg{color:var(--line-strong)}
+.empty b{color:var(--ink);font-weight:600}
+
+.previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pv{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pv-frame{border:1px solid var(--line);border-radius:var(--radius);background:var(--mist);aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;max-width:100%}
+.pv-frame img,.pv-frame video{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.pv-cap{display:flex;justify-content:space-between;font-size:13px}
+.pv-cap span{color:var(--faint)}
+.pv-cap b{font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.small{font-size:12.5px;color:var(--faint)}
+
+footer{border-top:1px solid var(--line);padding-block:20px;color:var(--faint);font-size:13px}
+
+@media (max-width:860px){
+  .cards{grid-template-columns:1fr}
+  .bench{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  main{padding-block:24px 48px}
+  .stats{grid-template-columns:1fr}
+  .stat+.stat{border-left:0;border-top:1px solid var(--line)}
+  .previews{grid-template-columns:1fr}
+  nav.links a{padding:6px 9px;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="14" height="13" rx="2"/><path d="m16.5 10 5-3v10l-5-3"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="17" rx="2"/><circle cx="8.5" cy="9" r="1.7"/><path d="m21 15.5-5-5L5 20.5"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5"/><path d="M8.5 13h7M8.5 17h5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#home"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M7 4.5 4 9l3 4.5M17 10.5l3 4.5-3 4.5M20 15H4"/></svg></span>Compressly</a>
+    <nav class="links" aria-label="Main">
+      <a href="#home" data-route="home">Home</a>
+      <a href="#video" data-route="video">Video Compressor</a>
+      <a href="#image" data-route="image">Image Compressor</a>
+      <a href="#pdf" data-route="pdf">PDF Compressor</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- HOME -->
+<section id="view-home" data-view>
+  <div class="hero">
+    <div class="eyebrow">Video · Image · PDF</div>
+    <h1>Compress Files Without Losing Quality.</h1>
+    <p>Three focused tools for shrinking large files. Lower the bitrate and resolution of videos, re-encode images at the quality you choose, and reduce PDF size for email and upload limits.</p>
+  </div>
+  <div class="cards">
+    <article class="tool-card">
+      <div class="icon-box"><svg width="22" height="22"><use href="#i-video"/></svg></div>
+      <h2>Video Compressor</h2>
+      <p>Re-encode videos at a lower resolution and bitrate. Audio is kept.</p>
+      <dl class="spec"><dt>Formats</dt><dd>MP4, MOV, WebM, MKV, AVI, HEVC</dd><dt>Max size</dt><dd>500 MB</dd><dt>Output</dt><dd>MP4 (WebM in some browsers)</dd></dl>
+      <a class="btn btn-primary" href="#video">Compress video <svg width="16" height="16"><use href="#i-arrow"/></svg></a>
+    </article>
+    <article class="tool-card">
+      <div class="icon-box"><svg width="22" height="22"><use href="#i-image"/></svg></div>
+      <h2>Image Compressor</h2>
+      <p>Adjust quality and size with a live side-by-side preview.</p>
+      <dl class="spec"><dt>Formats</dt><dd>JPG, JPEG, PNG, WebP</dd><dt>Max size</dt><dd>25 MB</dd><dt>Output</dt><dd>Same format or WebP</dd></dl>
+      <a class="btn btn-primary" href="#image">Compress image <svg width="16" height="16"><use href="#i-arrow"/></svg></a>
+    </article>
+    <article class="tool-card">
+      <div class="icon-box"><svg width="22" height="22"><use href="#i-pdf"/></svg></div>
+      <h2>PDF Compressor</h2>
+      <p>Choose Low, Medium or High compression for documents and scans.</p>
+      <dl class="spec"><dt>Formats</dt><dd>PDF</dd><dt>Max size</dt><dd>100 MB</dd><dt>Levels</dt><dd>Low, Medium, High</dd></dl>
+      <a class="btn btn-primary" href="#pdf">Compress PDF <svg width="16" height="16"><use href="#i-arrow"/></svg></a>
+    </article>
+  </div>
+  <div class="note-band"><svg width="18" height="18"><use href="#i-lock"/></svg><p><b>Your files stay on your device.</b> Compression runs in your browser, so nothing is uploaded to a server. Large videos are processed at playback speed, so keep this tab open until they finish.</p></div>
+</section>
+
+<!-- VIDEO -->
+<section id="view-video" data-view hidden>
+  <div class="page-head"><h1>Video Compressor</h1><p>Lower the resolution and bitrate to make a video smaller. The video is re-encoded at playback speed, so a 2-minute clip takes about 2 minutes.</p></div>
+  <div class="bench">
+    <div class="panel">
+      <div id="v-drop" class="drop" role="button" tabindex="0" aria-label="Choose a video file">
+        <svg width="28" height="28"><use href="#i-upload"/></svg>
+        <div class="d-title">Drop a video here or click to browse</div>
+        <div class="d-sub">MP4, MOV, WebM, MKV, AVI · up to 500 MB</div>
+      </div>
+      <input id="v-input" type="file" accept="video/*" hidden>
+      <div id="v-chip" class="file-chip" hidden></div>
+      <div class="field">
+        <label for="v-res">Resolution</label>
+        <select id="v-res">
+          <option value="0">Keep original</option>
+          <option value="1080">1080p</option>
+          <option value="720" selected>720p</option>
+          <option value="480">480p</option>
+          <option value="360">360p</option>
+        </select>
+        <span class="hint">Videos are never upscaled.</span>
+      </div>
+      <div class="field">
+        <span class="lbl">Compression quality</span>
+        <div class="seg" id="v-quality" role="group" aria-label="Compression quality">
+          <button type="button" data-v="high" aria-pressed="false">High quality</button>
+          <button type="button" data-v="balanced" aria-pressed="true">Balanced</button>
+          <button type="button" data-v="small" aria-pressed="false">Smallest</button>
+        </div>
+        <span class="seg-desc" id="v-quality-desc"></span>
+      </div>
+      <div id="v-error" class="alert alert-error" hidden></div>
+      <div class="actions">
+        <button id="v-go" class="btn btn-primary btn-block" disabled>Compress video</button>
+        <button id="v-cancel" class="btn btn-secondary btn-block" hidden>Cancel</button>
+      </div>
+    </div>
+    <div class="panel" id="v-out">
+      <div class="empty" id="v-empty"><svg width="40" height="40"><use href="#i-video"/></svg><b>No video yet</b><span>Choose a video to see its size and compression result here.</span></div>
+      <div id="v-work" hidden>
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <div class="stats">
+            <div class="stat"><div class="s-l">Original</div><div class="s-v" id="v-s-orig">–</div></div>
+            <div class="stat"><div class="s-l">Compressed</div><div class="s-v" id="v-s-new">–</div></div>
+            <div class="stat hl"><div class="s-l">Saved</div><div class="s-v" id="v-s-saved">–</div></div>
+          </div>
+          <div class="progress" id="v-prog" hidden><div class="progress-top"><span id="v-prog-label">Encoding</span><b id="v-prog-pct">0%</b></div><div class="bar"><i id="v-bar"></i></div></div>
+          <div class="previews">
+            <div class="pv"><div class="pv-frame" id="v-pv-orig"></div><div class="pv-cap"><span>Original</span><b id="v-meta-orig"></b></div></div>
+            <div class="pv"><div class="pv-frame" id="v-pv-new"></div><div class="pv-cap"><span>Compressed</span><b id="v-meta-new">–</b></div></div>
+          </div>
+          <div id="v-msg" class="alert alert-info" hidden></div>
+          <div class="actions"><button id="v-dl" class="btn btn-primary" disabled><svg width="16" height="16"><use href="#i-download"/></svg>Download compressed video</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- IMAGE -->
+<section id="view-image" data-view hidden>
+  <div class="page-head"><h1>Image Compressor</h1><p>Set the quality and compare the result with the original before downloading. The preview updates as you move the slider.</p></div>
+  <div class="bench">
+    <div class="panel">
+      <div id="i-drop" class="drop" role="button" tabindex="0" aria-label="Choose an image file">
+        <svg width="28" height="28"><use href="#i-upload"/></svg>
+        <div class="d-title">Drop an image here or click to browse</div>
+        <div class="d-sub">JPG, JPEG, PNG or WebP · up to 25 MB</div>
+      </div>
+      <input id="i-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
+      <div id="i-chip" class="file-chip" hidden></div>
+      <div class="field">
+        <span class="lbl"><label for="i-q">Quality</label><output id="i-q-out">75%</output></span>
+        <input id="i-q" type="range" min="10" max="100" step="1" value="75">
+        <span class="hint" id="i-q-hint">Lower quality gives a smaller file. 70–80% is usually indistinguishable.</span>
+      </div>
+      <div class="field">
+        <label for="i-fmt">Output format</label>
+        <select id="i-fmt"><option value="same">Same as original</option><option value="image/webp">WebP</option><option value="image/jpeg">JPEG</option></select>
+      </div>
+      <div class="field">
+        <label for="i-max">Maximum width</label>
+        <select id="i-max"><option value="0">Keep original</option><option value="3840">3840 px</option><option value="2560">2560 px</option><option value="1920">1920 px</option><option value="1280">1280 px</option><option value="800">800 px</option></select>
+      </div>
+      <div id="i-error" class="alert alert-error" hidden></div>
+    </div>
+    <div class="panel">
+      <div class="empty" id="i-empty"><svg width="40" height="40"><use href="#i-image"/></svg><b>No image yet</b><span>Choose an image to compare the original and compressed versions.</span></div>
+      <div id="i-work" hidden>
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <div class="stats">
+            <div class="stat"><div class="s-l">Original</div><div class="s-v" id="i-s-orig">–</div></div>
+            <div class="stat"><div class="s-l">Compressed</div><div class="s-v" id="i-s-new">–</div></div>
+            <div class="stat hl"><div class="s-l">Saved</div><div class="s-v" id="i-s-saved">–</div></div>
+          </div>
+          <div class="progress" id="i-prog" hidden><div class="progress-top"><span>Compressing</span><b>…</b></div><div class="bar"><i style="width:60%"></i></div></div>
+          <div class="previews">
+            <div class="pv"><div class="pv-frame"><img id="i-pv-orig" alt="Original image"></div><div class="pv-cap"><span>Original</span><b id="i-meta-orig"></b></div></div>
+            <div class="pv"><div class="pv-frame"><img id="i-pv-new" alt="Compressed image"></div><div class="pv-cap"><span>Compressed</span><b id="i-meta-new"></b></div></div>
+          </div>
+          <div id="i-msg" class="alert alert-info" hidden></div>
+          <div class="actions"><button id="i-dl" class="btn btn-primary" disabled><svg width="16" height="16"><use href="#i-download"/></svg>Download compressed image</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PDF -->
+<section id="view-pdf" data-view hidden>
+  <div class="page-head"><h1>PDF Compressor</h1><p>Pick a compression level. Low keeps text selectable; Medium and High re-render each page as an optimized image, which shrinks scans and image-heavy PDFs the most.</p></div>
+  <div class="bench">
+    <div class="panel">
+      <div id="p-drop" class="drop" role="button" tabindex="0" aria-label="Choose a PDF file">
+        <svg width="28" height="28"><use href="#i-upload"/></svg>
+        <div class="d-title">Drop a PDF here or click to browse</div>
+        <div class="d-sub">PDF documents · up to 100 MB</div>
+      </div>
+      <input id="p-input" type="file" accept="application/pdf,.pdf" hidden>
+      <div id="p-chip" class="file-chip" hidden></div>
+      <div class="field">
+        <span class="lbl">Compression level</span>
+        <div class="seg" id="p-level" role="group" aria-label="Compression level">
+          <button type="button" data-v="low" aria-pressed="false">Low</button>
+          <button type="button" data-v="medium" aria-pressed="true">Medium</button>
+          <button type="button" data-v="high" aria-pressed="false">High</button>
+        </div>
+        <span class="seg-desc" id="p-level-desc"></span>
+      </div>
+      <div id="p-error" class="alert alert-error" hidden></div>
+      <button id="p-go" class="btn btn-primary btn-block" disabled>Compress PDF</button>
+    </div>
+    <div class="panel">
+      <div class="empty" id="p-empty"><svg width="40" height="40"><use href="#i-pdf"/></svg><b>No PDF yet</b><span>Choose a PDF to see its size and compression result here.</span></div>
+      <div id="p-work" hidden>
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <div class="stats">
+            <div class="stat"><div class="s-l">Original</div><div class="s-v" id="p-s-orig">–</div></div>
+            <div class="stat"><div class="s-l">Compressed</div><div class="s-v" id="p-s-new">–</div></div>
+            <div class="stat hl"><div class="s-l">Saved</div><div class="s-v" id="p-s-saved">–</div></div>
+          </div>
+          <div class="progress" id="p-prog" hidden><div class="progress-top"><span id="p-prog-label">Preparing</span><b id="p-prog-pct">0%</b></div><div class="bar"><i id="p-bar"></i></div></div>
+          <div id="p-msg" class="alert alert-info" hidden></div>
+          <div class="actions"><button id="p-dl" class="btn btn-primary" disabled><svg width="16" height="16"><use href="#i-download"/></svg>Download compressed PDF</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer><div class="wrap">Compressly · Files are processed locally in your browser.</div></footer>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const MB = 1024 * 1024;
+
+/* ---------- utilities ---------- */
+function fmt(b){ if(b==null||isNaN(b)) return "–"; if(b<1024) return b+" B"; if(b<MB) return (b/1024).toFixed(1)+" KB"; if(b<1024*MB) return (b/MB).toFixed(2)+" MB"; return (b/1024/MB).toFixed(2)+" GB"; }
+function saved(orig,now){ const p=(1-now/orig)*100; return p>=0 ? p.toFixed(1)+"%" : "+"+Math.abs(p).toFixed(1)+"% larger"; }
+function show(el,on){ el.hidden=!on; }
+function setError(el,msg){ el.textContent=msg||""; show(el,!!msg); }
+function baseName(n){ return n.replace(/\.[^.]+$/,"").replace(/[^\p{L}\p{N} ._-]/gu,"").trim()||"file"; }
+function ext(n){ const m=/\.([^.]+)$/.exec(n); return m?m[1].toLowerCase():""; }
+
+const loaded = {};
+function loadScript(src){
+  if(loaded[src]) return loaded[src];
+  loaded[src]=new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>{delete loaded[src]; rej(new Error("Could not load a required component. Check your internet connection and try again."));}; document.head.appendChild(s); });
+  return loaded[src];
+}
+async function loadAll(list){ for(const s of list) await loadScript(s); }
+const LIB = {
+  upng:["https://cdnjs.cloudflare.com/ajax/libs/pako/1.0.11/pako.min.js","https://cdn.jsdelivr.net/npm/upng-js@2.1.0/UPNG.js"],
+  pdfjs:["https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"],
+  jspdf:["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"],
+  pdflib:["https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"]
+};
+
+/* Save a file: platform downloads capability inside Claude, plain link elsewhere */
+let dlNs;
+async function saveFile(blob, filename, msgEl){
+  try{
+    if(window.claude && typeof window.claude.use==="function"){
+      if(dlNs===undefined) dlNs = await window.claude.use("downloads");
+      if(!dlNs){ msgEl.textContent="Saving files isn't available in this view. Open the page in a browser to download."; show(msgEl,true); return; }
+      await dlNs.save({filename, data: blob});
+      return;
+    }
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }catch(e){
+    if(e && e.code==="declined") return;
+    const m = e && e.code==="rate_limited" ? "A save prompt is already open. Finish it, then try again." :
+              e && e.code==="host_unavailable" ? "This app can't save files. Open the page in a browser or on a computer to download." :
+              "The file couldn't be saved. Please try again.";
+    msgEl.textContent=m; show(msgEl,true);
+  }
+}
+
+function setupDrop(dropId,inputId,onFile){
+  const drop=$(dropId), input=$(inputId);
+  drop.addEventListener("click",()=>input.click());
+  drop.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); input.click(); }});
+  input.addEventListener("change",()=>{ if(input.files[0]) onFile(input.files[0]); input.value=""; });
+  ["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault(); drop.classList.add("over");}));
+  ["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault(); drop.classList.remove("over");}));
+  drop.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f) onFile(f); });
+}
+function renderChip(el,file,extra,onChange){
+  el.replaceChildren();
+  const body=document.createElement("div"); body.className="fc-body";
+  const n=document.createElement("div"); n.className="fc-name"; n.textContent=file.name;
+  const m=document.createElement("div"); m.className="fc-meta"; m.textContent=fmt(file.size)+(extra?" · "+extra:"");
+  body.append(n,m);
+  const b=document.createElement("button"); b.className="link-btn"; b.type="button"; b.textContent="Change"; b.onclick=onChange;
+  el.append(body,b); show(el,true);
+}
+function segment(groupId,onPick){
+  const g=$(groupId);
+  g.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); onPick(b.dataset.v); });
+  return ()=>g.querySelector('[aria-pressed="true"]').dataset.v;
+}
+
+/* ---------- routing ---------- */
+const ROUTES=["home","video","image","pdf"];
+function route(){
+  const r=ROUTES.includes(location.hash.slice(1))?location.hash.slice(1):"home";
+  document.querySelectorAll("[data-view]").forEach(v=>v.hidden = v.id!=="view-"+r);
+  document.querySelectorAll("nav.links a").forEach(a=>a.classList.toggle("active",a.dataset.route===r));
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route); route();
+
+/* =================== IMAGE =================== */
+(function(){
+  const MAX=25*MB, OK=["image/jpeg","image/png","image/webp"];
+  let file=null, bitmap=null, result=null, token=0, timer;
+  const err=$("i-error"), msg=$("i-msg");
+
+  setupDrop("i-drop","i-input",async f=>{
+    setError(err,""); show(msg,false);
+    const t = f.type || ({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp"})[ext(f.name)];
+    if(!OK.includes(t)) return setError(err,"Unsupported file type. Choose a JPG, JPEG, PNG or WebP image.");
+    if(f.size>MAX) return setError(err,`This image is ${fmt(f.size)}. The maximum is 25 MB.`);
+    if(f.size===0) return setError(err,"This file is empty.");
+    try{ bitmap = await createImageBitmap(f); }catch{ return setError(err,"This image couldn't be read. It may be damaged or not a real image file."); }
+    file=Object.assign(f,{_type:t});
+    renderChip($("i-chip"),f,`${bitmap.width} × ${bitmap.height}`,()=>$("i-input").click());
+    show($("i-drop"),false); show($("i-empty"),false); show($("i-work"),true);
+    const o=$("i-pv-orig"); if(o.src) URL.revokeObjectURL(o.src); o.src=URL.createObjectURL(f);
+    $("i-meta-orig").textContent=`${bitmap.width} × ${bitmap.height} · ${fmt(f.size)}`;
+    $("i-s-orig").textContent=fmt(f.size);
+    updateHint(); run();
+  });
+
+  function outType(){ const v=$("i-fmt").value; return v==="same"?file._type:v; }
+  function updateHint(){
+    const png = file && outType()==="image/png";
+    $("i-q-hint").textContent = png ? "PNG quality reduces the colour palette. 100% keeps every colour (lossless)." : "Lower quality gives a smaller file. 70–80% is usually indistinguishable.";
+  }
+  $("i-q").addEventListener("input",()=>{ $("i-q-out").textContent=$("i-q").value+"%"; schedule(); });
+  $("i-fmt").addEventListener("change",()=>{ updateHint(); schedule(); });
+  $("i-max").addEventListener("change",schedule);
+  function schedule(){ if(!file) return; clearTimeout(timer); timer=setTimeout(run,250); }
+
+  async function run(){
+    const my=++token; show($("i-prog"),true); $("i-dl").disabled=true; show(msg,false);
+    try{
+      const q=+$("i-q").value, maxW=+$("i-max").value, type=outType();
+      let w=bitmap.width, h=bitmap.height;
+      if(maxW && w>maxW){ h=Math.round(h*maxW/w); w=maxW; }
+      const c=document.createElement("canvas"); c.width=w; c.height=h;
+      const ctx=c.getContext("2d");
+      if(type==="image/jpeg"){ ctx.fillStyle="#fff"; ctx.fillRect(0,0,w,h); }
+      ctx.imageSizingQuality="high"; ctx.drawImage(bitmap,0,0,w,h);
+      let blob;
+      if(type==="image/png"){
+        await loadAll(LIB.upng);
+        const data=ctx.getImageData(0,0,w,h).data.buffer;
+        const cnum = q>=100 ? 0 : Math.max(8,Math.round(256*Math.pow(q/100,1.5)));
+        blob=new Blob([UPNG.encode([data],w,h,cnum)],{type:"image/png"});
+      }else{
+        blob=await new Promise(r=>c.toBlob(r,type,q/100));
+        if(!blob || blob.type!==type) throw new Error(type==="image/webp"?"This browser can't create WebP images. Choose JPEG instead.":"The image couldn't be encoded.");
+      }
+      if(my!==token) return;
+      result={blob,type,w,h};
+      const n=$("i-pv-new"); if(n.src) URL.revokeObjectURL(n.src); n.src=URL.createObjectURL(blob);
+      $("i-meta-new").textContent=`${w} × ${h} · ${fmt(blob.size)}`;
+      $("i-s-new").textContent=fmt(blob.size);
+      $("i-s-saved").textContent=saved(file.size,blob.size);
+      if(blob.size>=file.size){
+        msg.textContent="This setting doesn't make the image smaller. Lower the quality, reduce the maximum width or try WebP.";
+        show(msg,true); $("i-dl").disabled=true;
+      } else $("i-dl").disabled=false;
+    }catch(e){ if(my===token) setError(err,e.message||"Compression failed. Try a different setting."); }
+    finally{ if(my===token) show($("i-prog"),false); }
+  }
+
+  $("i-dl").addEventListener("click",()=>{
+    if(!result) return;
+    const e={ "image/jpeg":"jpg","image/png":"png","image/webp":"webp" }[result.type];
+    saveFile(result.blob, `${baseName(file.name)}-compressed.${e}`, msg);
+  });
+})();
+
+/* =================== PDF =================== */
+(function(){
+  const MAX=100*MB;
+  const DESC={
+    low:"Lossless clean-up. Text stays selectable; savings are usually modest.",
+    medium:"Pages re-rendered at 150 DPI. Good balance for reading and printing.",
+    high:"Pages re-rendered at 96 DPI. Smallest file, best for email and screens."
+  };
+  const level=segment("p-level",v=>{ $("p-level-desc").textContent=DESC[v]; });
+  $("p-level-desc").textContent=DESC.medium;
+  let file=null, bytes=null, result=null, busy=false;
+  const err=$("p-error"), msg=$("p-msg");
+
+  setupDrop("p-drop","p-input",async f=>{
+    if(busy) return;
+    setError(err,""); show(msg,false);
+    if(!(f.type==="application/pdf"||ext(f.name)==="pdf")) return setError(err,"Unsupported file type. Choose a PDF document.");
+    if(f.size>MAX) return setError(err,`This PDF is ${fmt(f.size)}. The maximum is 100 MB.`);
+    if(f.size===0) return setError(err,"This file is empty.");
+    bytes=new Uint8Array(await f.arrayBuffer());
+    if(String.fromCharCode(...bytes.slice(0,5))!=="%PDF-") return setError(err,"This file isn't a valid PDF.");
+    file=f; result=null;
+    renderChip($("p-chip"),f,"PDF",()=>$("p-input").click());
+    show($("p-drop"),false); show($("p-empty"),false); show($("p-work"),true);
+    $("p-s-orig").textContent=fmt(f.size); $("p-s-new").textContent="–"; $("p-s-saved").textContent="–";
+    $("p-dl").disabled=true; $("p-go").disabled=false;
+  });
+
+  function prog(label,frac){ show($("p-prog"),true); $("p-prog-label").textContent=label; $("p-prog-pct").textContent=Math.round(frac*100)+"%"; $("p-bar").style.width=(frac*100)+"%"; }
+
+  async function lossless(){
+    await loadAll(LIB.pdflib);
+    prog("Optimizing document structure",.3);
+    const doc=await PDFLib.PDFDocument.load(bytes.slice(0),{ignoreEncryption:false,updateMetadata:false});
+    prog("Writing file",.7);
+    const out=await doc.save({useObjectStreams:true});
+    return new Blob([out],{type:"application/pdf"});
+  }
+  async function raster(dpi,quality){
+    await loadAll(LIB.pdfjs); await loadAll(LIB.jspdf);
+    const pdf=await pdfjsLib.getDocument({data:bytes.slice(0),isEvalSupported:false}).promise;
+    const { jsPDF } = window.jspdf;
+    let out=null;
+    for(let i=1;i<=pdf.numPages;i++){
+      prog(`Compressing page ${i} of ${pdf.numPages}`,(i-1)/pdf.numPages);
+      const page=await pdf.getPage(i);
+      const vp1=page.getViewport({scale:1});
+      const vp=page.getViewport({scale:dpi/72});
+      const c=document.createElement("canvas"); c.width=Math.ceil(vp.width); c.height=Math.ceil(vp.height);
+      const ctx=c.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,c.width,c.height);
+      await page.render({canvasContext:ctx,viewport:vp}).promise;
+      const img=c.toDataURL("image/jpeg",quality);
+      const w=vp1.width, h=vp1.height, o=w>h?"l":"p";
+      if(!out) out=new jsPDF({unit:"pt",format:[w,h],orientation:o,compress:true});
+      else out.addPage([w,h],o);
+      out.addImage(img,"JPEG",0,0,w,h,undefined,"FAST");
+      page.cleanup(); c.width=c.height=0;
+      await new Promise(r=>setTimeout(r,0));
+    }
+    await pdf.destroy();
+    prog("Writing file",1);
+    return out.output("blob");
+  }
+
+  $("p-go").addEventListener("click",async()=>{
+    if(!file||busy) return;
+    busy=true; $("p-go").disabled=true; $("p-dl").disabled=true; setError(err,""); show(msg,false);
+    $("p-go").textContent="Compressing…";
+    try{
+      const lv=level();
+      const blob = lv==="low" ? await lossless() : lv==="medium" ? await raster(150,.72) : await raster(96,.55);
+      prog("Done",1);
+      $("p-s-new").textContent=fmt(blob.size); $("p-s-saved").textContent=saved(file.size,blob.size);
+      if(blob.size>=file.size){
+        result=null;
+        msg.textContent = lv==="low" ? "This PDF is already well optimized, so lossless clean-up can't make it smaller. Try Medium or High." : "This level would make the PDF larger, which usually means it's mostly text that's already compact. Your original is the best version.";
+        show(msg,true);
+      }else{
+        result=blob; $("p-dl").disabled=false;
+        if(lv!=="low"){ msg.textContent="Pages were converted to images, so text in the compressed PDF can't be selected or searched."; show(msg,true); }
+      }
+    }catch(e){
+      show($("p-prog"),false);
+      const m=String(e&&e.message||"");
+      setError(err, /encrypt|password/i.test(m) ? "This PDF is password-protected. Remove the password and try again." :
+                    /Could not load/.test(m) ? m : "This PDF couldn't be processed. It may be damaged or use features that aren't supported.");
+    }finally{ busy=false; $("p-go").disabled=false; $("p-go").textContent="Compress PDF"; }
+  });
+  $("p-dl").addEventListener("click",()=>{ if(result) saveFile(result,`${baseName(file.name)}-compressed.pdf`,msg); });
+})();
+
+/* =================== VIDEO =================== */
+/* Two engines: the browser's own decoder + MediaRecorder (fast, real-time),
+   and a bundled FFmpeg decoder for formats the browser can't play (HEVC/H.265, MKV, AVI…). */
+(function(){
+  const MAX=500*MB, FF_MAX=400*MB, WASM_TXT_SIZE=13584520;
+  const BPP={high:.11,balanced:.065,small:.035};
+  const CRF={high:"23",balanced:"28",small:"32"};
+  const DESC={high:"Higher bitrate, closest to the original.",balanced:"Good quality at a much smaller size.",small:"Lowest bitrate for sharing and messaging."};
+  const quality=segment("v-quality",v=>{ $("v-quality-desc").textContent=DESC[v]; });
+  $("v-quality-desc").textContent=DESC.balanced;
+  let file=null, meta=null, engine="native", result=null, job=null;
+  const err=$("v-error"), msg=$("v-msg");
+
+  const recorderOK = typeof MediaRecorder!=="undefined" && typeof HTMLCanvasElement.prototype.captureStream==="function";
+  function pickMime(){
+    const c=["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+    return c.find(t=>MediaRecorder.isTypeSupported(t));
+  }
+  function fmtTime(s){ s=Math.round(s); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+  function prog(label,frac){ show($("v-prog"),true); $("v-prog-label").textContent=label; $("v-prog-pct").textContent=frac==null?"…":Math.min(100,Math.round(frac*100))+"%"; $("v-bar").style.width=(frac==null?100:Math.max(0,Math.min(100,frac*100)))+"%"; }
+
+  async function probe(url){
+    const v=document.createElement("video"); v.preload="metadata"; v.muted=true; v.playsInline=true; v.src=url;
+    try{
+      await new Promise((res,rej)=>{ v.onloadedmetadata=res; v.onerror=rej; setTimeout(()=>rej(new Error("timeout")),20000); });
+      if(!v.videoWidth) return null;          // container opened but the video codec isn't supported (typical for HEVC)
+      return {w:v.videoWidth,h:v.videoHeight,d:v.duration};
+    }catch{ return null; }
+    finally{ v.removeAttribute("src"); v.load(); }
+  }
+
+  setupDrop("v-drop","v-input",async f=>{
+    if(job) return;
+    setError(err,""); show(msg,false);
+    const okExt=["mp4","webm","mov","m4v","ogg","ogv","mkv","avi","3gp","wmv","flv","mpeg","mpg","ts","mts","m2ts"];
+    if(!(f.type.startsWith("video/")||okExt.includes(ext(f.name)))) return setError(err,"Unsupported file type. Choose a video file such as MP4, MOV, WebM, MKV or AVI.");
+    if(f.size>MAX) return setError(err,`This video is ${fmt(f.size)}. The maximum is 500 MB.`);
+    if(f.size===0) return setError(err,"This file is empty.");
+    const url=URL.createObjectURL(f);
+    const m = recorderOK ? await probe(url) : null;
+    if(!m && f.size>FF_MAX){ URL.revokeObjectURL(url); return setError(err,`This video's format needs the built-in decoder, which handles files up to 400 MB. This one is ${fmt(f.size)}.`); }
+    if(file && file._url) URL.revokeObjectURL(file._url);
+    file=Object.assign(f,{_url:url}); meta=m; engine = m ? "native" : "ffmpeg"; result=null;
+    renderChip($("v-chip"),f, m ? `${m.w} × ${m.h}${isFinite(m.d)?" · "+fmtTime(m.d):""}` : "Uses built-in decoder",()=>$("v-input").click());
+    show($("v-drop"),false); show($("v-empty"),false); show($("v-work"),true);
+    if(m){
+      const pv=document.createElement("video"); pv.src=url; pv.controls=true; pv.playsInline=true; pv.preload="metadata";
+      $("v-pv-orig").replaceChildren(pv);
+      $("v-meta-orig").textContent=`${m.w} × ${m.h} · ${fmt(f.size)}`;
+    }else{
+      const p=document.createElement("span"); p.className="small"; p.style.padding="16px"; p.style.textAlign="center";
+      p.textContent="Your browser can't preview this format (often HEVC/H.265 from phones). It can still be compressed.";
+      $("v-pv-orig").replaceChildren(p);
+      $("v-meta-orig").textContent=fmt(f.size);
+      msg.textContent="This video uses a format your browser can't play, so Compressly will use its built-in decoder. The first time, it downloads about 14 MB. The result is a standard MP4 (H.264) that plays everywhere.";
+      show(msg,true);
+    }
+    $("v-pv-new").replaceChildren(); $("v-meta-new").textContent="–";
+    $("v-s-orig").textContent=fmt(f.size); $("v-s-new").textContent="–"; $("v-s-saved").textContent="–";
+    $("v-dl").disabled=true; $("v-go").disabled=false; show($("v-prog"),false);
+  });
+
+  /* ---- Engine 1: browser decoder + MediaRecorder ---- */
+  async function compressNative(){
+    const mime=pickMime(); if(!mime) throw new Error("This browser has no supported video encoder.");
+    const target=+$("v-res").value;
+    let w=meta.w, h=meta.h;
+    const short=Math.min(w,h);
+    if(target && short>target){ const s=target/short; w=Math.round(w*s); h=Math.round(h*s); }
+    w-=w%2; h-=h%2;
+    const fps=30, bitrate=Math.max(250000,Math.round(w*h*fps*BPP[quality()]));
+
+    const v=document.createElement("video"); v.src=file._url; v.playsInline=true; v.preload="auto";
+    await new Promise((res,rej)=>{ v.oncanplay=res; v.onerror=()=>rej(new Error("decode")); v.load(); });
+    const c=document.createElement("canvas"); c.width=w; c.height=h;
+    const ctx=c.getContext("2d",{alpha:false});
+    const stream=c.captureStream(fps);
+    let ac=null;
+    try{
+      ac=new (window.AudioContext||window.webkitAudioContext)();
+      const src=ac.createMediaElementSource(v), dest=ac.createMediaStreamDestination();
+      src.connect(dest); dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+    }catch{ /* no audio available; video only */ }
+
+    const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate,audioBitsPerSecond:96000});
+    const chunks=[]; let bytesSoFar=0;
+    rec.ondataavailable=e=>{ if(e.data.size){ chunks.push(e.data); bytesSoFar+=e.data.size; } };
+    const stopped=new Promise(r=>rec.onstop=r);
+    let cancelled=false;
+    job={cancel(){ cancelled=true; v.pause(); if(rec.state!=="inactive") rec.stop(); }};
+
+    const draw=()=>{ ctx.drawImage(v,0,0,w,h); if(isFinite(meta.d)&&meta.d>0) prog(`Encoding · ${fmtTime(v.currentTime)} of ${fmtTime(meta.d)} · ${fmt(bytesSoFar)} so far`,v.currentTime/meta.d); else prog(`Encoding · ${fmtTime(v.currentTime)}`,null); };
+    const loop=()=>{ draw(); if(!v.ended && !cancelled){ v.requestVideoFrameCallback ? v.requestVideoFrameCallback(loop) : requestAnimationFrame(loop); } };
+    v.onended=()=>{ draw(); setTimeout(()=>{ if(rec.state!=="inactive") rec.stop(); },150); };
+    v.onerror=()=>{ if(rec.state!=="inactive") rec.stop(); cancelled=true; };
+
+    rec.start(1000);
+    if(ac && ac.state==="suspended") await ac.resume();
+    await v.play();
+    loop();
+    await stopped;
+    if(ac) ac.close();
+    v.removeAttribute("src"); v.load();
+    if(cancelled) return null;
+    const type=mime.split(";")[0];
+    return {blob:new Blob(chunks,{type}),ext:type==="video/mp4"?"mp4":"webm",w,h};
+  }
+
+  /* ---- Engine 2: bundled FFmpeg (WebAssembly) ---- */
+  let ff=null, wasmURL=null, onFFProgress=null;
+  async function getFF(){
+    if(ff) return ff;
+    if(typeof DecompressionStream==="undefined") throw new Error("This browser is too old for the built-in decoder. Update Chrome, Edge, Firefox or Safari.");
+    prog("Loading video decoder",0);
+    const local = wasmURL ? null : await fetch("ffmpeg/ffmpeg-core-wasm.txt").catch(()=>null);
+    if(!wasmURL && !(local && local.ok)){
+      /* Hosted without the bundled decoder files (e.g. GitHub Pages): load it from the CDN. */
+      const CDN="https://unpkg.com/@ffmpeg/";
+      prog("Downloading video decoder (one time, about 32 MB)",null);
+      try{
+        if(typeof FFmpegWASM==="undefined"){
+          const [main,worker]=await Promise.all([fetch(CDN+"ffmpeg@0.12.10/dist/umd/ffmpeg.js").then(x=>x.text()),fetch(CDN+"ffmpeg@0.12.10/dist/umd/814.ffmpeg.js").then(x=>x.text())]);
+          window.__ffWorkerURL=URL.createObjectURL(new Blob([worker],{type:"text/javascript"}));
+          const patched=main.replace(/new Worker\(new URL\(e\.p\+e\.u\(814\),e\.b\),\{type:void 0\}\)/,"new Worker(window.__ffWorkerURL)");
+          await loadScript(URL.createObjectURL(new Blob([patched],{type:"text/javascript"})));
+        }
+        const inst=new FFmpegWASM.FFmpeg();
+        inst.on("progress",p=>onFFProgress&&onFFProgress(p));
+        await inst.load({coreURL:CDN+"core@0.12.6/dist/umd/ffmpeg-core.js", wasmURL:CDN+"core@0.12.6/dist/umd/ffmpeg-core.wasm"});
+        ff=inst; return ff;
+      }catch{ throw new Error("The video decoder couldn't be downloaded. Check your connection and try again."); }
+    }
+    await loadScript(new URL("ffmpeg/ffmpeg.js",location.href).href);
+    if(!wasmURL){
+      const r=local;
+      const total=+r.headers.get("content-length")||WASM_TXT_SIZE;
+      const reader=r.body.getReader(); const parts=[]; let got=0;
+      for(;;){ const {done,value}=await reader.read(); if(done) break; parts.push(value); got+=value.length;
+        prog(`Downloading video decoder (one time) · ${fmt(got)} of ${fmt(total)}`,got/total); }
+      prog("Preparing video decoder",null);
+      const b64=await new Blob(parts).text();
+      const bin=atob(b64); const bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      const wasm=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+      wasmURL=URL.createObjectURL(new Blob([wasm],{type:"application/wasm"}));
+    }
+    const inst=new FFmpegWASM.FFmpeg();
+    inst.on("progress",p=>onFFProgress&&onFFProgress(p));
+    await inst.load({coreURL:new URL("ffmpeg/ffmpeg-core.js",location.href).href, wasmURL});
+    ff=inst; return ff;
+  }
+  async function compressFF(){
+    let cancelled=false;
+    job={cancel(){ cancelled=true; if(ff){ ff.terminate(); ff=null; } }};
+    const f=await getFF();
+    if(cancelled) return null;
+    const T=+$("v-res").value;
+    const vf = T ? `scale=w='if(lte(iw,ih),trunc(min(iw,${T})/2)*2,-2)':h='if(gt(iw,ih),trunc(min(ih,${T})/2)*2,-2)'` : "scale=trunc(iw/2)*2:trunc(ih/2)*2";
+    const inName="input."+(ext(file.name)||"mp4");
+    prog("Reading video",null);
+    await f.writeFile(inName,new Uint8Array(await file.arrayBuffer()));
+    const t0=performance.now();
+    onFFProgress=({progress})=>{ if(progress>0&&progress<=1){ const left=(performance.now()-t0)/progress*(1-progress)/1000; prog(`Encoding · about ${fmtTime(left)} left`,progress); } };
+    prog("Encoding",0);
+    let rc;
+    try{
+      rc=await f.exec(["-i",inName,"-vf",vf,"-c:v","libx264","-preset","veryfast","-crf",CRF[quality()],"-pix_fmt","yuv420p","-c:a","aac","-b:a","96k","-movflags","+faststart","out.mp4"]);
+    }catch(e){ if(cancelled) return null; throw e; }
+    finally{ onFFProgress=null; }
+    if(cancelled) return null;
+    if(rc!==0){ try{ await f.deleteFile(inName); }catch{} throw new Error("This video couldn't be read. The file may be damaged or use a format that isn't supported."); }
+    const data=await f.readFile("out.mp4");
+    try{ await f.deleteFile(inName); await f.deleteFile("out.mp4"); }catch{}
+    const blob=new Blob([data],{type:"video/mp4"});
+    const dims=await probe(URL.createObjectURL(blob));
+    return {blob,ext:"mp4",w:dims?dims.w:null,h:dims?dims.h:null};
+  }
+
+  $("v-go").addEventListener("click",async()=>{
+    if(!file||job) return;
+    setError(err,""); show(msg,false); $("v-dl").disabled=true;
+    show($("v-go"),false); show($("v-cancel"),true);
+    prog("Starting",0);
+    try{
+      const r = engine==="native" ? await compressNative() : await compressFF();
+      if(!r){ show($("v-prog"),false); return; }
+      result=r; prog("Done",1);
+      const pv=document.createElement("video"); pv.src=URL.createObjectURL(r.blob); pv.controls=true; pv.playsInline=true;
+      $("v-pv-new").replaceChildren(pv);
+      $("v-meta-new").textContent=(r.w?`${r.w} × ${r.h} · `:"")+fmt(r.blob.size);
+      $("v-s-new").textContent=fmt(r.blob.size); $("v-s-saved").textContent=saved(file.size,r.blob.size);
+      if(r.blob.size>=file.size){
+        msg.textContent="The compressed video is not smaller than the original. Choose a lower resolution or the Smallest quality setting."; show(msg,true);
+      }else{
+        $("v-dl").disabled=false;
+        if(r.ext==="webm"){ msg.textContent="This browser encodes to WebM. It plays in all modern browsers and most video players."; show(msg,true); }
+      }
+    }catch(e){
+      show($("v-prog"),false);
+      const m=String(e&&e.message||e||"");
+      setError(err, m==="decode" ? "This video couldn't be decoded during compression. Try again, or choose a different file." :
+                    /OOM|memory|Aborted/i.test(m) ? "The video is too large for the built-in decoder on this device. Try a shorter clip." :
+                    (m || "Video compression failed."));
+    }finally{
+      job=null; show($("v-go"),true); show($("v-cancel"),false);
+    }
+  });
+  $("v-cancel").addEventListener("click",()=>job&&job.cancel());
+  $("v-dl").addEventListener("click",()=>{ if(result) saveFile(result.blob,`${baseName(file.name)}-compressed.${result.ext}`,msg); });
+  document.addEventListener("visibilitychange",()=>{ if(job && document.hidden && engine==="native"){ msg.textContent="Keep this tab visible while a video is compressing. Background tabs slow encoding down."; show(msg,true); } });
+})();
+
+})();
+</script>
+
+<script src="https://chatbot-widget-11--24tmx4wa.preview.emergentagent.com/api/widget.js" defer></script>
